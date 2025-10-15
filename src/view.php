@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/db.php';
 
 function baseUrl(): string {
   $configured = rtrim(env('APP_URL', ''), '/');
@@ -34,14 +35,23 @@ function render_header(string $title = 'Patient Care', ?string $pageClass = null
   $bodyClass = 'has-bg' . ($pageClass ? ' ' . htmlspecialchars($pageClass) : '');
   $current = basename($_SERVER['SCRIPT_NAME'] ?? '');
   $is = fn(string $f) => $current === $f ? ' class="active"' : '';
-  echo "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"csrf-token\" content=\"{$csrf}\">\n<link rel=\"stylesheet\" href=\"{$assets}/assets/css/style.css\">\n<title>{$title}</title>\n</head>\n<body class=\"{$bodyClass}\">\n<header class=\"site-header\">\n  <div class=\"container\">\n    <h1>Patient Centered Care</h1>\n    <button class=\"nav-toggle\" type=\"button\" aria-controls=\"primary-nav\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">☰</button>\n    <nav id=\"primary-nav\">\n      ";
+  $unread = 0;
+  if ($user) {
+    try {
+      $c = db()->prepare('SELECT COUNT(*) AS c FROM messages WHERE recipient_id = ? AND read_at IS NULL');
+      $c->execute([(int)$user['id']]);
+      $unread = (int)($c->fetch()['c'] ?? 0);
+    } catch (Throwable $e) { /* ignore */ }
+  }
+  $userMeta = $user ? "\n<meta name=\"user-id\" content=\"" . (int)$user['id'] . "\">" : '';
+  echo "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"csrf-token\" content=\"{$csrf}\">\n<meta name=\"base-url\" content=\"{$url}\">{$userMeta}\n<link rel=\"stylesheet\" href=\"{$assets}/assets/css/style.css\">\n<title>{$title}</title>\n</head>\n<body class=\"{$bodyClass}\">\n<header class=\"site-header\">\n  <div class=\"container\">\n    <h1>Patient Centered Care</h1>\n    <button class=\"nav-toggle\" type=\"button\" aria-controls=\"primary-nav\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">☰</button>\n    <nav id=\"primary-nav\">\n      ";
   if ($user) {
     if (($user['role'] ?? '') === 'doctor') {
       echo "<a href=\"{$url}/dashboard.php\"" . $is('dashboard.php') . "><span class=\"icon\" aria-hidden=\"true\">📊</span> Dashboard</a>\n";
       echo "<a href=\"{$url}/patients.php\"" . $is('patients.php') . "><span class=\"icon\" aria-hidden=\"true\">🧑‍⚕️</span> Patients</a>\n";
       echo "<a href=\"{$url}/appointments.php\"" . $is('appointments.php') . "><span class=\"icon\" aria-hidden=\"true\">📅</span> Appointments</a>\n";
       echo "<a href=\"{$url}/records.php\"" . $is('records.php') . "><span class=\"icon\" aria-hidden=\"true\">📄</span> Records</a>\n";
-      echo "<a href=\"{$url}/doctor_messages.php\"" . $is('doctor_messages.php') . "><span class=\"icon\" aria-hidden=\"true\">💬</span> Messages</a>\n";
+      echo '<a href="' . $url . '/doctor_messages.php"' . $is('doctor_messages.php') . '><span class="icon" aria-hidden="true">💬</span> Messages' . ($unread ? ' <span class="nav-badge">' . $unread . '</span>' : '') . "</a>\n";
       echo "<a href=\"{$url}/analytics.php\"" . $is('analytics.php') . "><span class=\"icon\" aria-hidden=\"true\">📈</span> Analytics</a>\n";
       echo "<a href=\"{$url}/schedule.php\"" . $is('schedule.php') . "><span class=\"icon\" aria-hidden=\"true\">🗓️</span> Schedule</a>\n";
       echo "<a href=\"{$url}/logout.php\"><span class=\"icon\" aria-hidden=\"true\">🚪</span> Logout</a>";
@@ -57,10 +67,8 @@ function render_header(string $title = 'Patient Care', ?string $pageClass = null
       echo "<a href=\"{$url}/appointments.php\"" . $is('appointments.php') . "><span class=\"icon\" aria-hidden=\"true\">📅</span> Appointments</a>\n";
       echo "<a href=\"{$url}/records.php\"" . $is('records.php') . "><span class=\"icon\" aria-hidden=\"true\">📄</span> Records</a>\n";
       echo "<a href=\"{$url}/prescriptions.php\"" . $is('prescriptions.php') . "><span class=\"icon\" aria-hidden=\"true\">💊</span> Prescriptions</a>\n";
-      echo "<a href=\"{$url}/labtests.php\"" . $is('labtests.php') . "><span class=\"icon\" aria-hidden=\"true\">🧪</span> Lab Tests</a>\n";
-      echo "<a href=\"{$url}/messages.php\"" . $is('messages.php') . "><span class=\"icon\" aria-hidden=\"true\">💬</span> Messages</a>\n";
+      echo '<a href="' . $url . '/messages.php"' . $is('messages.php') . '><span class="icon" aria-hidden="true">💬</span> Messages' . ($unread ? ' <span class="nav-badge">' . $unread . '</span>' : '') . "</a>\n";
       echo "<a href=\"{$url}/billing.php\"" . $is('billing.php') . "><span class=\"icon\" aria-hidden=\"true\">💳</span> Billing</a>\n";
-      echo "<a href=\"{$url}/notifications.php\"" . $is('notifications.php') . "><span class=\"icon\" aria-hidden=\"true\">🔔</span> Notifications</a>\n";
       echo "<a href=\"{$url}/teleconsults.php\"" . $is('teleconsults.php') . "><span class=\"icon\" aria-hidden=\"true\">🎥</span> Teleconsults</a>\n";
       echo "<a href=\"{$url}/logout.php\"><span class=\"icon\" aria-hidden=\"true\">🚪</span> Logout</a>";
     }
@@ -79,7 +87,7 @@ function render_header(string $title = 'Patient Care', ?string $pageClass = null
 function render_footer(): void {
   $url = baseUrl();
   $assets = assetsBaseUrl();
-  echo "</main>\n<footer class=\"site-footer\">\n  <div class=\"container\">\n    <small>&copy; 2025 Patient Centered Care · <a href=\"{$url}/privacy.php\">Privacy</a> · <a href=\"{$url}/terms.php\">Terms</a></small>\n  </div>\n</footer>\n<script src=\"{$assets}/assets/js/app.js\"></script>\n</body>\n</html>";
+  echo "</main>\n<script src=\"{$assets}/assets/js/app.js\"></script>\n</body>\n</html>";
 }
 
 

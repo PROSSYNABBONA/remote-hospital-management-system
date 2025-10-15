@@ -38,7 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 render_header('Register', 'page-register');
 ?>
+  <div class="auth-wrap">
   <h2>Create Account</h2>
+  <p class="muted">Choose Patient to book and view care; choose Doctor to manage appointments and records.</p>
   <?php if ($errors): ?>
     <div class="alert alert-danger">
       <ul>
@@ -46,7 +48,7 @@ render_header('Register', 'page-register');
       </ul>
     </div>
   <?php endif; ?>
-  <form method="post">
+  <form method="post" class="card" style="max-width:620px; margin-top:1rem;">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <label>Name
       <input type="text" name="name" required>
@@ -66,8 +68,12 @@ render_header('Register', 'page-register');
         <option value="doctor">Doctor</option>
       </select>
     </label>
-    <button class="btn" type="submit">Register</button>
+    <div class="flex">
+      <button class="btn" type="submit">Register</button>
+      <a class="btn btn-secondary right" href="<?= htmlspecialchars(baseUrl()) ?>/login.php">Already have an account?</a>
+    </div>
   </form>
+  </div>
 <?php render_footer(); ?>
 
 

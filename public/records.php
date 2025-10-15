@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'doctor') {
 
 if ($user['role'] === 'doctor') {
   $patients = db()->query("SELECT id, name FROM users WHERE role='patient' ORDER BY name")->fetchAll();
+  $prefPatientId = isset($_GET['patient_id']) ? (int)$_GET['patient_id'] : 0;
   $records = db()->prepare('SELECT r.*, p.name AS patient_name FROM medical_records r JOIN users p ON r.patient_id = p.id WHERE r.doctor_id = ? ORDER BY r.recorded_at DESC');
   $records->execute([(int)$user['id']]);
   $rows = $records->fetchAll();
@@ -46,6 +47,7 @@ if ($user['role'] === 'doctor') {
 render_header('Medical Records', 'page-records');
 ?>
   <h2>Medical Records</h2>
+  <p class="muted">Doctors can add diagnosis, vitals, and medications. Patients see their records below.</p>
 
   <?php if ($success): ?><div class="alert alert-success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
   <?php if ($errors): ?>
@@ -62,7 +64,7 @@ render_header('Medical Records', 'page-records');
         <select name="patient_id" required>
           <option value="">Select patient</option>
           <?php foreach ($patients as $p): ?>
-            <option value="<?= (int)$p['id'] ?>"><?= htmlspecialchars($p['name']) ?></option>
+            <option value="<?= (int)$p['id'] ?>"<?= $prefPatientId === (int)$p['id'] ? ' selected' : '' ?>><?= htmlspecialchars($p['name']) ?></option>
           <?php endforeach; ?>
         </select>
       </label>

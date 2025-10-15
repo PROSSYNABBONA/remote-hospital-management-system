@@ -6,7 +6,7 @@ require_once __DIR__ . '/../src/auth.php';
 
 logoutUser();
 require_once __DIR__ . '/../src/view.php';
-header('Location: ' . (baseUrl() ?: ''));
+header('Location: ' . (baseUrl() ?: '') . '/login.php');
 exit;
 
 

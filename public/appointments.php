@@ -96,6 +96,12 @@ render_header('Appointments', 'page-appointments');
   <?php endif; ?>
 
   <h3 class="mt-2">Your Appointments</h3>
+  <div class="legend mt-1">
+    <div class="item"><span class="badge badge-pending">pending</span> Pending</div>
+    <div class="item"><span class="badge badge-confirmed">confirmed</span> Confirmed</div>
+    <div class="item"><span class="badge badge-completed">completed</span> Completed</div>
+    <div class="item"><span class="badge badge-cancelled">cancelled</span> Cancelled</div>
+  </div>
   <table class="mt-1">
     <thead>
       <tr>
@@ -137,8 +143,8 @@ render_header('Appointments', 'page-appointments');
                   <button class="btn" name="action" value="assign">Assign</button>
                 <?php endif; ?>
                 <?php if (($a['status'] ?? '') !== 'completed' && ($a['status'] ?? '') !== 'cancelled'): ?>
-                  <button class="btn" name="action" value="complete">Complete</button>
-                  <button class="btn btn-danger" name="action" value="cancel">Cancel</button>
+                  <button class="btn" name="action" value="complete" data-confirm="Mark as completed?">Complete</button>
+                  <button class="btn btn-danger" name="action" value="cancel" data-confirm="Cancel this appointment?">Cancel</button>
                 <?php endif; ?>
               </form>
               <form method="post" class="mt-1">

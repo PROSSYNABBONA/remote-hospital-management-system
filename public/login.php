@@ -26,7 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 render_header('Login', 'page-login');
 ?>
+  <div class="auth-wrap">
   <h2>Login</h2>
+  <p class="muted" style="font-weight:700; color:#0f172a">Use your registered email and password. New here? <a href="<?= htmlspecialchars(baseUrl()) ?>/register.php">Create an account</a>.</p>
   <?php if ($errors): ?>
     <div class="alert alert-danger">
       <ul>
@@ -34,7 +36,7 @@ render_header('Login', 'page-login');
       </ul>
     </div>
   <?php endif; ?>
-  <form method="post">
+  <form method="post" class="card" style="max-width:520px; margin-top:1rem;">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <label>Email
       <input type="email" name="email" required>
@@ -42,8 +44,12 @@ render_header('Login', 'page-login');
     <label>Password
       <input type="password" name="password" required>
     </label>
-    <button class="btn" type="submit">Login</button>
+    <div class="flex">
+      <button class="btn" type="submit">Login</button>
+      <a class="btn btn-secondary right" href="<?= htmlspecialchars(baseUrl()) ?>/register.php">Create account</a>
+    </div>
   </form>
+  </div>
 <?php render_footer(); ?>
 
 

@@ -54,6 +54,8 @@ function db(): PDO {
       if (!$colVitals) {
         $pdo->exec("ALTER TABLE medical_records ADD COLUMN vitals VARCHAR(255) NULL AFTER medications");
       }
+      // Messages table
+      $pdo->exec("CREATE TABLE IF NOT EXISTS messages (\n        id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n        sender_id INT UNSIGNED NOT NULL,\n        recipient_id INT UNSIGNED NOT NULL,\n        body TEXT NOT NULL,\n        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,\n        read_at TIMESTAMP NULL DEFAULT NULL,\n        PRIMARY KEY (id),\n        INDEX idx_sender (sender_id),\n        INDEX idx_recipient (recipient_id),\n        CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,\n        CONSTRAINT fk_msg_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE\n      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     } catch (Throwable $e) {
       if (appDebug()) {
         error_log('Schema upgrade check failed: ' . $e->getMessage());
